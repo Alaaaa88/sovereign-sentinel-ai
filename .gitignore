@@ -1,14 +1,10 @@
-# Build Artifacts
+# Build & Compiled files
 build/
-CMakeFiles/
-CMakeCache.txt
-a.out
 *.o
-*.exe
-__pycache__/
-.venv/
+*.d
+sentinel_core
+
+# Temporary & Editor files
+*.swp
 .DS_Store
-security_report.json
-venv/
-security_report.json
-venv/
+*.tmp

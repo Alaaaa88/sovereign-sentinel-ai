@@ -1,0 +1,10 @@
+name: 'Sovereign Sentinel AI Security Scan'
+description: 'Automated SAST & Vulnerability Scanner'
+inputs:
+  scan-path:
+    description: 'Path to scan'
+    required: false
+    default: '.'
+runs:
+  using: 'docker'
+  image: 'Dockerfile'
