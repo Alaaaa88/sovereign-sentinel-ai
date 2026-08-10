@@ -1,5 +1,8 @@
 name: 'Sovereign Sentinel AI Security Scan'
 description: 'Automated SAST & Vulnerability Scanner'
+branding:
+  icon: 'shield'
+  color: 'blue'
 inputs:
   scan-path:
     description: 'Path to scan'
