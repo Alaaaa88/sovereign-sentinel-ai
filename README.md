@@ -1,4 +1,5 @@
 # Sovereign Sentinel AI
+[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-Sovereign%20Sentinel%20AI-blue?style=for-the-badge&logo=github)](https://github.com/marketplace/actions/sovereign-sentinel-ai-security-scan)
 
 **Automated Security Assessment Framework and High-Performance Vulnerability Discovery Engine.**
 
