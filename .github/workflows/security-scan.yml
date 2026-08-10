@@ -1,0 +1,19 @@
+name: Security Audit Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  security-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Run Sovereign Sentinel AI Scan
+        uses: Alaaaaa88/sovereign-sentinel-ai@v1.0.0
+        with:
+          scan-path: '.'
