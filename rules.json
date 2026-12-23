@@ -1,52 +1,179 @@
 {
-  "rules": [
-    {
-      "pattern": "gets(",
-      "severity": "CRITICAL",
-      "description": "Buffer Overflow",
-      "cwe": "CWE-120",
-      "recommendation": "Use fgets() instead of gets() to prevent buffer overflow."
-    },
-    {
-      "pattern": "strcpy(",
-      "severity": "HIGH",
-      "description": "Unsafe Buffer Copy",
-      "cwe": "CWE-119",
-      "recommendation": "Use strncpy() or similar bounded functions."
-    },
-    {
-      "pattern": "eval(",
-      "severity": "HIGH",
-      "description": "Arbitrary Code Execution",
-      "cwe": "CWE-94",
-      "recommendation": "Avoid using eval() with untrusted input."
-    },
-    {
-      "pattern": "system(",
-      "severity": "HIGH",
-      "description": "Command Injection",
-      "cwe": "CWE-78",
-      "recommendation": "Avoid system() calls; use safer alternatives like execve()."
-    },
-    {
-      "pattern": "sprintf(",
-      "severity": "MEDIUM",
-      "description": "Potential Buffer Overflow",
-      "cwe": "CWE-120",
-      "recommendation": "Use snprintf() to prevent buffer overflows."
-    }
-  ]
+    "$comment": "Pattern rules for scanner_engine.py. 'pattern' is a Python regular expression matched per line; 'extensions' scopes a rule to file types (omit = all scanned types). Python-specific checks (eval/exec/os.system/pickle/...) are AST-based in scanner_engine.py, so the regex versions below are scoped to non-Python files to avoid double-reporting.",
+    "rules": [
+        {
+            "cwe": "CWE-120",
+            "extensions": [
+                ".c",
+                ".h",
+                ".cpp",
+                ".hpp",
+                ".cc"
+            ],
+            "id": "c-gets",
+            "message": "gets() performs no bounds checking and cannot be used safely.",
+            "pattern": "\\bgets\\s*\\(",
+            "remediation": "Use fgets(buffer, sizeof(buffer), stdin) instead.",
+            "severity": "critical",
+            "title": "Use of gets()"
+        },
+        {
+            "cwe": "CWE-120",
+            "extensions": [
+                ".c",
+                ".h",
+                ".cpp",
+                ".hpp",
+                ".cc"
+            ],
+            "id": "c-strcpy",
+            "message": "strcpy() copies without checking the destination buffer size.",
+            "pattern": "\\bstrcpy\\s*\\(",
+            "remediation": "Use strncpy()/strlcpy() with the destination size, or std::string in C++.",
+            "severity": "high",
+            "title": "Unbounded string copy (strcpy)"
+        },
+        {
+            "cwe": "CWE-120",
+            "extensions": [
+                ".c",
+                ".h",
+                ".cpp",
+                ".hpp",
+                ".cc"
+            ],
+            "id": "c-strcat",
+            "message": "strcat() appends without checking the destination buffer size.",
+            "pattern": "\\bstrcat\\s*\\(",
+            "remediation": "Use strncat()/strlcat() with the remaining destination size, or std::string in C++.",
+            "severity": "high",
+            "title": "Unbounded string concatenation (strcat)"
+        },
+        {
+            "cwe": "CWE-120",
+            "extensions": [
+                ".c",
+                ".h",
+                ".cpp",
+                ".hpp",
+                ".cc"
+            ],
+            "id": "c-sprintf",
+            "message": "sprintf() writes without limiting output to the destination buffer size.",
+            "pattern": "\\bsprintf\\s*\\(",
+            "remediation": "Use snprintf(buffer, sizeof(buffer), ...) instead.",
+            "severity": "medium",
+            "title": "Unbounded formatted write (sprintf)"
+        },
+        {
+            "cwe": "CWE-78",
+            "extensions": [
+                ".c",
+                ".h",
+                ".cpp",
+                ".hpp",
+                ".cc"
+            ],
+            "id": "c-system",
+            "message": "system()/popen() run commands through a shell; unsanitised input enables command injection.",
+            "pattern": "\\b(system|popen)\\s*\\(",
+            "remediation": "Use execve()/posix_spawn() with an argument array and no shell.",
+            "severity": "high",
+            "title": "Shell command execution (system/popen)"
+        },
+        {
+            "cwe": "CWE-95",
+            "extensions": [
+                ".js",
+                ".jsx",
+                ".ts",
+                ".tsx",
+                ".php"
+            ],
+            "id": "js-eval",
+            "message": "eval() executes arbitrary code from its argument.",
+            "pattern": "\\beval\\s*\\(",
+            "remediation": "Avoid eval(); use JSON.parse() for data and explicit functions for behaviour.",
+            "severity": "high",
+            "title": "Use of eval()"
+        },
+        {
+            "cwe": "CWE-79",
+            "extensions": [
+                ".js",
+                ".jsx",
+                ".ts",
+                ".tsx"
+            ],
+            "id": "js-inner-html",
+            "message": "Assigning unsanitised data to innerHTML enables cross-site scripting (XSS).",
+            "pattern": "\\.innerHTML\\s*=",
+            "remediation": "Use textContent, or sanitise with a vetted library such as DOMPurify.",
+            "severity": "medium",
+            "title": "Assignment to innerHTML"
+        },
+        {
+            "cwe": "CWE-79",
+            "extensions": [
+                ".js",
+                ".jsx",
+                ".ts",
+                ".tsx"
+            ],
+            "id": "js-document-write",
+            "message": "document.write() with unsanitised data enables cross-site scripting (XSS).",
+            "pattern": "\\bdocument\\.write\\s*\\(",
+            "remediation": "Build DOM nodes with createElement/textContent instead.",
+            "severity": "medium",
+            "title": "Use of document.write()"
+        },
+        {
+            "cwe": "CWE-327",
+            "extensions": [
+                ".c",
+                ".h",
+                ".cpp",
+                ".hpp",
+                ".cc",
+                ".js",
+                ".jsx",
+                ".ts",
+                ".tsx",
+                ".java",
+                ".php",
+                ".rb",
+                ".go"
+            ],
+            "id": "weak-crypto-md5-sha1",
+            "message": "MD5 and SHA-1 are broken for security purposes (collisions are practical).",
+            "pattern": "\\b(MD5|SHA1|md5|sha1)\\s*\\(",
+            "remediation": "Use SHA-256 or stronger; use a password KDF (bcrypt/argon2/PBKDF2) for passwords.",
+            "severity": "medium",
+            "title": "Weak hash algorithm (MD5/SHA-1)"
+        },
+        {
+            "cwe": "CWE-798",
+            "extensions": [
+                ".js",
+                ".jsx",
+                ".ts",
+                ".tsx",
+                ".c",
+                ".h",
+                ".cpp",
+                ".hpp",
+                ".cc",
+                ".java",
+                ".php",
+                ".rb",
+                ".go"
+            ],
+            "id": "hardcoded-secret",
+            "message": "A credential appears to be hardcoded in source code.",
+            "pattern": "(?i)\\b(password|passwd|api[_-]?key|access[_-]?token|client[_-]?secret)\\b\\s*[:=]\\s*[\"'][^\"'\\s]{8,}[\"']",
+            "remediation": "Load secrets from environment variables or a secret manager, and rotate any exposed credential.",
+            "severity": "high",
+            "title": "Possible hardcoded secret"
+        }
+    ]
 }
-
-
-
-
-
-
-
-
-
-
-
-
-

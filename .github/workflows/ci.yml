@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      # The scanner and its tests use only the standard library.
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+  self-scan:
+    name: Self-scan (dogfooding)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Scan our own code, excluding the intentionally vulnerable fixtures.
+      - name: Scan repository
+        run: >
+          python scanner_engine.py .
+          --exclude 'samples/*'
+          --exclude 'test/*'
+          --exclude 'test_vulnerabilities.py'
+          --format sarif --output results.sarif
+      - name: Upload SARIF report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentinel-sarif
+          path: results.sarif
+          if-no-files-found: ignore

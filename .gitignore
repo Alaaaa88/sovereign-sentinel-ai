@@ -1,10 +1,43 @@
-# Build & Compiled files
-build/
-*.o
-*.d
-sentinel_core
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.tox/
 
-# Temporary & Editor files
+# Build outputs and compiled binaries (never commit these)
+build/
+dist/
+*.o
+*.obj
+*.d
+*.so
+*.dll
+*.dylib
+sentinel_core
+core-engine/scanner
+
+# Generated scan reports
+report.html
+security_report.json
+results.sarif
+*.sarif
+
+# Archives / release bundles (use GitHub Releases instead)
+*.zip
+*.tar.gz
+
+# Editors / OS
 *.swp
+*~
 .DS_Store
-*.tmp
+.idea/
+.vscode/
+
+# Local environment / secrets
+.env
+*.local

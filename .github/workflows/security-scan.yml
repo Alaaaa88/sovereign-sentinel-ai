@@ -1,19 +1,36 @@
-name: Security Audit Pipeline
+name: Security Scan (action demo)
+
+# Demonstrates the composite action in action.yml against the sample code.
+# The samples are intentionally vulnerable, so this job reports findings
+# (SARIF artifact) without failing: fail-on is set to "none" on purpose.
+# The CI workflow's self-scan job is the one that gates real code.
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   security-check:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Run Sovereign Sentinel AI Scan
+      - name: Run Sovereign Sentinel AI scan on samples
         uses: ./
         with:
-          scan-path: '.'
+          scan-path: samples
+          format: sarif
+          output: results.sarif
+          fail-on: none
+
+      - name: Upload SARIF report
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentinel-samples-sarif
+          path: results.sarif

@@ -1,14 +1,31 @@
 name: 'Sovereign Sentinel AI Security Scan'
-description: 'Automated SAST & Vulnerability Scanner'
+description: 'Lightweight SAST scanner (pattern rules + Python AST checks) with text/JSON/HTML/SARIF reports'
+author: 'Alaa Aljohani'
 branding:
   icon: 'shield'
   color: 'blue'
 
 inputs:
   scan-path:
-    description: 'Path to scan'
+    description: 'Path to scan (file or directory, relative to the caller workspace)'
     required: false
     default: '.'
+  format:
+    description: 'Report format: text, json, html, or sarif'
+    required: false
+    default: 'text'
+  output:
+    description: 'Optional file to write the report to (e.g. results.sarif)'
+    required: false
+    default: ''
+  fail-on:
+    description: 'Fail the job if a finding at/above this severity exists: none, low, medium, high, critical'
+    required: false
+    default: 'high'
+  exclude:
+    description: 'Optional glob to exclude from the scan (e.g. "tests/*")'
+    required: false
+    default: ''
 
 runs:
   using: 'composite'
@@ -18,6 +35,16 @@ runs:
       with:
         python-version: '3.x'
 
-    - name: Run Scanner Engine
+    - name: Run Sovereign Sentinel AI scanner
       shell: bash
-      run: python3 scanner_engine.py ${{ inputs.scan-path }}
+      env:
+        SCAN_PATH: ${{ inputs.scan-path }}
+        FORMAT: ${{ inputs.format }}
+        OUTPUT: ${{ inputs.output }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        EXCLUDE: ${{ inputs.exclude }}
+      run: |
+        args=("$SCAN_PATH" --format "$FORMAT" --fail-on "$FAIL_ON")
+        if [ -n "$OUTPUT" ]; then args+=(--output "$OUTPUT"); fi
+        if [ -n "$EXCLUDE" ]; then args+=(--exclude "$EXCLUDE"); fi
+        python3 "$GITHUB_ACTION_PATH/scanner_engine.py" "${args[@]}"
