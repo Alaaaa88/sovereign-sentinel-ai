@@ -158,10 +158,11 @@ steps:
 
 ## Tests
 
-29 unit tests cover the pattern rules, Python AST checks, traversal
+38 unit tests cover the pattern rules, Python AST checks, traversal
 exclusions, suppression comments, secret masking, all four report formats
-(including SARIF structure and HTML escaping), CLI exit codes, and the API
-gateway scanner. They run on the standard library alone:
+(including SARIF structure and HTML escaping), CLI exit codes, the API
+gateway scanner, and the experimental gateway modules below. They run on
+the standard library alone:
 
 ```bash
 python3 -m unittest discover -s tests -v
@@ -181,7 +182,10 @@ sovereign-sentinel-ai/
 ├── rules.json               # Pattern rules (regex, severity, CWE, remediation)
 ├── action.yml               # Composite GitHub Action wrapping the scanner
 ├── samples/                 # Vulnerable + safe sample files used in demos/tests
-├── tests/test_scanner.py    # Unit tests (unittest/pytest compatible)
+├── tests/                   # Unit tests (unittest/pytest compatible)
+│   ├── test_scanner.py      #   maintained scanner
+│   ├── test_experimental.py #   experimental gateway modules
+│   └── fixtures/            #   intentionally vulnerable inputs
 ├── .github/workflows/
 │   ├── ci.yml               # Tests (3.10–3.12) + repository self-scan
 │   └── security-scan.yml    # Demo: run the action on samples/, upload SARIF
@@ -194,23 +198,34 @@ sovereign-sentinel-ai/
 These are learning prototypes, **not** part of the maintained scanner path,
 and are documented as such so nobody mistakes them for production code:
 
+The maintained product is the Python scanner CLI above. The two
+components below are learning prototypes with a clear, smaller job each;
+neither is required to run the scanner, and neither is production code:
+
 - **`core-engine/`** — a small C++20 program (`src/main.cpp`,
   `src/parser.cpp`) that reads source from stdin and emits JSON findings for
   hardcoded-secret and weak-crypto patterns. It requires the
   [nlohmann/json](https://github.com/nlohmann/json) library to build
   (`cmake -S core-engine -B core-engine/build && cmake --build core-engine/build`).
-  `core-engine/scanner.cpp` is a standalone toy example.
 - **`api-gateway/`** — a FastAPI app exposing `POST /analyze` for submitted
   code snippets, using a small line-pattern checker
-  (`app/security_scanner.py`). The `graph_engine/` Neo4j prototype and the
-  `ai_brain.py` local-LLM experiment are unfinished. Dependencies are in
+  (`app/security_scanner.py`). Around it sit tested prototype modules:
+  `app/engine/ast_analyzer.py` (Python AST structure + dangerous-call
+  listing), `app/engine/taint_tracker.py` (intra-procedural source→sink
+  taint tracking — one scope at a time, no cross-function flow),
+  `app/graph_engine/` (code-to-graph parsing with optional Neo4j storage;
+  credentials come from the environment, never from code), and
+  `app/ai_brain.py` (patch suggestions from a local model endpoint when
+  one is reachable, canned templates otherwise). Dependencies are in
   `requirements.txt`; the scanner itself needs none of them.
 
 ## Limitations (honest scope)
 
-- **No data-flow/taint analysis.** The scanner flags dangerous calls and
-  patterns; it does not prove that user input reaches them, and it will
-  miss vulnerabilities that require cross-function reasoning.
+- **No data-flow/taint analysis in the maintained scanner.** It flags
+  dangerous calls and patterns; it does not prove that user input reaches
+  them, and it will miss vulnerabilities that require cross-function
+  reasoning. (A small intra-procedural taint prototype exists in the
+  experimental gateway; it is not wired into the scanner yet.)
 - **Pattern rules can false-positive** on comments/strings in non-Python
   languages (Python avoids this via AST). Use `sentinel: ignore` sparingly
   and with a reason.
@@ -222,7 +237,8 @@ and are documented as such so nobody mistakes them for production code:
 
 ## Roadmap
 
-- [ ] Taint tracking for Python (source → sink within a function)
+- [ ] Wire the gateway's intra-procedural taint prototype into the scanner
+      behind a flag, with false-positive measurement on real code first
 - [ ] More rules: SQL injection patterns, insecure TLS, XXE, path traversal
 - [ ] Baseline file support (only report *new* findings in CI)
 - [ ] Publish tagged releases of the GitHub Action
