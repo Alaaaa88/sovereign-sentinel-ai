@@ -39,8 +39,7 @@ jobs:
         run: >
           python scanner_engine.py .
           --exclude 'samples/*'
-          --exclude 'test/*'
-          --exclude 'test_vulnerabilities.py'
+          --exclude 'tests/*'
           --format sarif --output results.sarif
       - name: Upload SARIF report
         if: always()
